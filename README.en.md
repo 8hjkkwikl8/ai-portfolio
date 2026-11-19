@@ -11,7 +11,9 @@ A portfolio for AI application engineering roles: **one flagship retrieval-augme
 
 These are not screenshots or concept mockups. Every metric in this repository can be reproduced with the commands below, and every limitation is stated explicitly in the docs and in the UI.
 
-## Projects at a Glance
+## Features
+
+Three runnable projects, each focused on one engineering concern: traceable RAG, reproducible prompt evaluation, and guarded NL2SQL analytics. All demos run offline by default.
 
 | Project | Role | Core engineering problem | Tests | Artifacts |
 | --- | --- | --- | --- | --- |
@@ -21,20 +23,24 @@ These are not screenshots or concept mockups. Every metric in this repository ca
 
 Sub-project READMEs are currently in Chinese; commands, configuration keys, and artifact formats are language-independent.
 
-## Quick Start
+## Installation
 
-Requires Python 3.13. All three offline demos use only the standard library; the web UIs and APIs need FastAPI, uvicorn, and httpx.
+Requires Python 3.13. Install the dependencies with pip:
 
 ```bash
 python -m pip install -r requirements.txt
+```
 
-# Start both web services and open the dashboard:
+FastAPI + uvicorn power the two web services; httpx is used only by API tests. PromptLens and all three core demos have zero third-party dependencies.
+
+## Usage
+
+Start both web services and open the dashboard:
+
+```bash
 # InsightRAG   http://127.0.0.1:8001
 # DataChat BI  http://127.0.0.1:8002
 python start_all.py
-
-# 127 automated tests + three offline demos; exits non-zero on any failure
-python verify_all.py
 ```
 
 Each project can also run standalone:
@@ -45,7 +51,14 @@ cd promptlens   && python demo.py
 cd datachat_bi  && python demo.py
 ```
 
-`start_all.py` listens on `127.0.0.1` only, checks ports and dependencies before starting, and cleans up only the processes it spawned. `verify_all.py` regenerates the evaluation JSON, the PromptLens comparison report, and the DataChat chart report.
+`start_all.py` listens on `127.0.0.1` only, checks ports and dependencies before starting, and cleans up only the processes it spawned.
+
+## Demo
+
+- Open the portfolio dashboard [index.html](index.html) locally, or the deployed GitHub Pages version: <https://8hjkkwikl8.github.io/ai-portfolio/>.
+- Run `python start_all.py` for the two local web demos: the InsightRAG knowledge-base QA UI and the DataChat BI analytics UI.
+- Run `python verify_all.py` to regenerate the evaluation JSON, the PromptLens comparison report, and the DataChat chart report; every artifact opens offline in a browser or editor.
+- No account or API key is needed for any demo.
 
 ## Project Details
 
@@ -89,15 +102,21 @@ Getting a model to write SQL is easy; ensuring it can only read, only touch allo
 
 Demo data: 48 deterministic orders plus two dimension tables, 9 question types, 8 charts. Total revenue is 612,360.0; the top category by quantity is smart home (智能家居), and the top channel by quantity is Tmall (天猫); join questions aggregate revenue by product line and channel type. See [datachat_bi/README.md](datachat_bi/README.md) (Chinese).
 
-## Shared Design Principles
+## Testing
 
-**Offline-first, not offline-faked intelligence.** Core pipelines run with no network and no keys. Rules, hashing methods, and mocks are labeled as what they are; real models are replaceable adapters, not a prerequisite for the demo.
+127 automated tests plus three offline demos; any test or demo failure makes the verifier exit non-zero.
 
-**Untrusted output must cross a boundary.** Model answers cannot invent sources, candidate SQL cannot bypass the guard, and experiment parameters cannot override audited requests. Every project treats model output as untrusted input.
+```bash
+python verify_all.py
+```
 
-**Results must be reproducible and refutable.** Original offsets, dataset hashes, run manifests, and per-item outputs are preserved; metric definitions and limitations are shown together. Small demo datasets are a deliberate choice: every result can be checked by hand.
+- Test breakdown: InsightRAG 30, PromptLens 39, DataChat BI 58 — all built on `unittest`.
+- Run a single project: `cd insightrag && python -m unittest discover -s tests -q` (same for the other projects).
+- GitHub Actions runs the same verification on `ubuntu-latest` and `windows-latest` with Python 3.13; see [ci.yml](.github/workflows/ci.yml).
 
-## Repository Layout
+## Architecture
+
+All three projects share one structural rule: untrusted model output must cross a boundary. Retrieved evidence is replayable, generated answers pass sentence-level citation checks, and model-written SQL goes through layered guards before the read-only execution layer; every metric keeps the inputs and hashes needed to re-check it.
 
 ```text
 ai-portfolio/
@@ -109,6 +128,20 @@ ai-portfolio/
 ├─ promptlens/             # Lightweight: prompt versioning and reproducible evaluation
 └─ datachat_bi/            # Lightweight: guarded NL2SQL analytics
 ```
+
+## Deployment
+
+- The static dashboard `index.html` is published through GitHub Pages: <https://8hjkkwikl8.github.io/ai-portfolio/>.
+- The two FastAPI services are local demos only; there is no public hosted backend, and the repository contains no accounts, auth, or production deployment config.
+- CI runs tests and offline demos only; it does not deploy.
+
+## Shared Design Principles
+
+**Offline-first, not offline-faked intelligence.** Core pipelines run with no network and no keys. Rules, hashing methods, and mocks are labeled as what they are; real models are replaceable adapters, not a prerequisite for the demo.
+
+**Untrusted output must cross a boundary.** Model answers cannot invent sources, candidate SQL cannot bypass the guard, and experiment parameters cannot override audited requests. Every project treats model output as untrusted input.
+
+**Results must be reproducible and refutable.** Original offsets, dataset hashes, run manifests, and per-item outputs are preserved; metric definitions and limitations are shown together. Small demo datasets are a deliberate choice: every result can be checked by hand.
 
 ## Honesty Boundaries
 
